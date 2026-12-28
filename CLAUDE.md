@@ -1,0 +1,53 @@
+# Rocket
+
+ROS 2 Humble workspace for a mecanum robot that drives under a trolley, docks with two pins and moves it. The thesis calls it the SAKO Bot.
+
+## Working rules
+
+- Read the newest entries in `docs/LOG.md` before starting work.
+- After each piece of work, add an entry to `docs/LOG.md`, newest first. Say what was tested and what was not.
+- Do not change robot code (anything under `src/`) until the current version has been tested on the robot. Remove this rule when that is done.
+- Never publish to `/cmd_vel` or start a launch file that arms the motors unless the user has said the robot is ready.
+- Do not commit the thesis PDF. It is over GitHub's 100 MiB limit and is in `.gitignore`.
+
+## Two computers
+
+| | Laptop | Robot (Jetson Orin NX) |
+|---|---|---|
+| Workspace | `~/Rocket` | `/home/rocket/rocket_ws` (from thesis and code) |
+| Used for | Editing, RViz, game controller | Sensors, SLAM, Nav2, motors |
+
+Both need `ROS_DOMAIN_ID=138` to see each other (from the thesis).
+
+## Build
+
+Run from the workspace root, never from inside `src/`:
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+source install/setup.bash
+```
+
+Compiler warnings from `rplidar_ros` are normal.
+
+## Where things are
+
+- `src/rocket`: our package. Its ROS name is `articubot_one`, not `rocket`.
+- `src/rocket/launch/slam.launch.py`: make a map. Also starts Nav2.
+- `src/rocket/launch/nav.launch.py`: navigate on a saved map (`map:=...yaml`).
+- `src/rocket/nodes/odrive_can_test.py`: the real motor driver, despite its name. Arms all four motors at launch.
+- `src/rocket/nodes/odom_publisher.py`: wheel odometry.
+- `src/rocket/config/nav2_params.yaml`: Nav2 settings.
+- `src/rplidar_ros`, `src/bno055`, `src/teleop_twist_keyboard`: third-party packages. Avoid editing them.
+- `MAS500_Master_Thesis_WiktorHeimir_280526.pdf`: background, laptop only. Chapter 3 covers the software. Where it disagrees with the code, trust the code.
+
+## Known traps
+
+- Launch files and `nav2_params.yaml` contain hardcoded `/home/rocket/...` paths, so SLAM and navigation do not run correctly on the laptop.
+- The robot uses its own `dual_laser_merger` from `~/laser_merger_ws`, which is not in this repo. The apt version's launch file plays recorded demo scans instead of using the robot's LiDARs.
+- `route_graph.geojson` is not in this repo, but `route_server` is set to load it.
+- RViz goals must go to `/goal_pose_raw`, not `/goal_pose`.
+- `joystick.launch.py` publishes to `/cmd_vel_joy`, which the motor driver does not read.
+- Nav2 and a game controller share `/cmd_vel` with nothing choosing between them. The controller is not an emergency stop.
+- `articubot_one` does not declare its runtime dependencies, so `rosdep check` does not find everything that is missing.
