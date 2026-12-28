@@ -13,6 +13,27 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2026-12-28: Connecting to the robot
+
+**Done**
+- Found the robot's Wi-Fi, `GL-AR300M-d28`. It comes from the robot's own GL.iNet router.
+- Started `docs/ROBOT_SETUP.md`, the protocol for setting up, connecting to and using the robot.
+- First files pushed to GitHub, so SSH to GitHub works.
+
+**Tested**
+- The robot's Wi-Fi is visible from the laptop with a strong signal.
+
+**Not tested**
+- Connecting to it. The password is not in the thesis or the repo.
+
+**Decisions**
+- Connect the robot's router to the home Wi-Fi, and the laptop to the robot's Wi-Fi.
+- Do not factory-reset the router.
+
+**Next**
+1. Get the router passwords and the Jetson login. Asked Heimir, waiting for an answer.
+2. Continue from step 3 in `docs/ROBOT_SETUP.md`.
+
 ## 2026-12-28: Laptop setup and first look at the code
 
 **Done**

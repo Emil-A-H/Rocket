@@ -5,6 +5,7 @@ ROS 2 Humble workspace for a mecanum robot that drives under a trolley, docks wi
 ## Working rules
 
 - Read the newest entries in `docs/LOG.md` before starting work.
+- `docs/ROBOT_SETUP.md` is the protocol for setting up a computer, connecting to the robot and using it. When a step is tried or a fact is found, update its text and status there. Never write passwords in the repo.
 - After each piece of work, add an entry to `docs/LOG.md`, newest first. Say what was tested and what was not.
 - Do not change robot code (anything under `src/`) until the current version has been tested on the robot. Remove this rule when that is done.
 - Never publish to `/cmd_vel` or start a launch file that arms the motors unless the user has said the robot is ready.
