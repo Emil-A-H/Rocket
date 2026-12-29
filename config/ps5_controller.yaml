@@ -1,0 +1,35 @@
+# PS5 controller (DualSense) for driving the robot from the laptop.
+# Start with:
+#   ros2 launch teleop_twist_joy teleop-launch.py config_filepath:=$HOME/Rocket/config/ps5_controller.yaml
+#
+# Hold L1 to drive. Left stick: forward, back and sideways. Right stick: turn.
+#
+# Numbers measured over USB cable on 2026-12-29:
+#   Buttons: cross 0, circle 1, triangle 2, square 3, L1 4, R1 5, L2 6, R2 7
+#   Axes:    left stick 0 (left +) and 1 (up +), right stick 3 (left +) and 4 (up +)
+#
+# WARNING: the motor driver also reads these buttons, even when L1 is not held:
+#   cross (0) = undock, square (3) = dock. The docking pins move.
+
+joy_node:
+  ros__parameters:
+    deadzone: 0.1
+    autorepeat_rate: 20.0
+
+teleop_twist_joy_node:
+  ros__parameters:
+    require_enable_button: true
+    enable_button: 4          # L1, hold to drive
+    enable_turbo_button: -1   # turbo is off
+
+    axis_linear:
+      x: 1                    # left stick up/down
+      y: 0                    # left stick left/right
+    scale_linear:             # m/s. The motor driver never allows more than 0.2
+      x: 0.1
+      y: 0.1
+
+    axis_angular:
+      yaw: 3                  # right stick left/right
+    scale_angular:            # rad/s
+      yaw: 0.3

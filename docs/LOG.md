@@ -13,6 +13,64 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2026-12-29: Laser merging and distance offset
+
+**Tested (on the robot, motors off)**
+- Emil started both scanners, both filters and the students' merger by hand. `/merged` gives about 12 messages per second.
+- Compared one 8-second recording of `/scan_front_raw` and `/scan_rear_raw`. Near objects line up, but far objects do not.
+
+**Found**
+- The rear scanner measures longer than the front one, and the difference grows with distance: about 3 cm at 2 m, 12 cm at 4 m, 27 cm at 6 m and 59 cm at 9 m (from a fitted model).
+- One distance curve explains most of it: points within 5 cm of the other scan went from 39% to 89%. An angle error alone gives 53%. The angle error is small, about 0.4 degrees.
+- Two nodes started by hand from `laser_filters` get the same name, so rqt shows only one. Give each its own name with `-r __node:=`.
+
+**Not tested**
+- Which scanner is wrong. Check with a tape measure to a wall 3 to 5 m away.
+
+**Next**
+1. Set up a test space with a flat wall both scanners can see. Measure from the middle of each scanner to the wall with a tape measure at several distances, for example 1, 2, 3, 4 and 5 m, and compare with RViz.
+2. Test both emergency stops with the motor program off, then do the first motor test with the wheels in the air. See step 8 in `docs/ROBOT_SETUP.md`.
+3. Ask Heimir who owns `gr4_ws` and `Nursing-Home-Robot`, and what the emergency stops cut power to.
+
+## 2026-12-29: Laser scanners
+
+**Tested (on the robot, wheels lifted, motor program off)**
+- Ran only the two laser scanners for about 36 seconds. Both report health OK.
+- Front: 11.9 messages per second, 88% valid points. Rear: 12.2 per second, 58% valid points. Measured on the Jetson.
+- The laptop received the data at the same rate over Wi-Fi. The longest gap was 0.26 s, against 0.09 s on the Jetson.
+- Both stopped and nothing was left running. The rear one took about 10 seconds to close.
+- Listened to the four motor controllers without sending anything. All answer, are switched off and report no errors.
+
+**Found (from code)**
+- The motor program switches motors back on by itself after a stop without an error. It also leaves them switched on when it closes.
+
+**Problem**
+- At 14:23 both scanners failed with `80008004` when Emil started them. The kernel log shows that both USB serial chips timed out (`cp210x`, status -110). The rear one first timed out at 14:15, while it was closing after the test above. One camera also disconnected and came back at 14:18. The cause is not known. A USB hub or power problem is possible.
+- Shutting down the robot and switching it off and on fixed it. Emil then started both scanners from the terminal.
+
+**Not tested**
+- The laser filters, the merged scan, and whether front and rear point the right way in RViz.
+
+**Next**
+1. Test both emergency stops with the motor program off, then do the first motor test with the wheels in the air. See step 8 in `docs/ROBOT_SETUP.md`.
+
+## 2026-12-29: PS5 controller
+
+**Done**
+- Chose the PS5 controller over the 8BitDo Ultimate 2, because Ubuntu has a driver made for it.
+- Added `config/ps5_controller.yaml`. Robot code under `src/` is unchanged.
+
+**Tested (laptop only, isolated from the robot)**
+- Recorded the real button and stick numbers over USB cable.
+- With simulated input, the robot commands are correct: nothing moves without L1, and letting go of L1 sends a stop.
+- The start command loads the settings and opens the real controller.
+
+**Not tested**
+- Driving the robot, Bluetooth, and what happens if the controller disconnects while driving.
+
+**Next**
+1. Start only the laser scanners.
+
 ## 2026-12-29: Logins received
 
 **Done**

@@ -24,7 +24,8 @@ Each step has a status:
 | 5. SSH to the Jetson | Confirmed, with password and with SSH key |
 | 6. ROS 2 between laptop and robot | Confirmed with text messages, both ways |
 | 7. Backup of the robot | Confirmed, except `gr4_ws` and `Nursing-Home-Robot` |
-| 8. First motor test | Not tried |
+| 8a. Laser scanners and merging | Confirmed. The scanners disagree on far distances |
+| 8b. First motor test | Not tried |
 
 ## Safety first
 
@@ -32,6 +33,8 @@ Each step has a status:
 - The robot has two emergency stops, one on each side (from thesis). Find both, and check that they really cut power to the motors, before the first motor test.
 - `slam.launch.py` and `nav.launch.py` switch on all four motors. The robot moves as soon as something publishes to `/cmd_vel`.
 - The game controller is not an emergency stop.
+- The motor program switches a motor back on by itself about 2 seconds after it was switched off, if the motor controller reports no error (from code). So after an emergency stop, stop the motor program **before** releasing the button.
+- Stopping the motor program sets the speed to 0 but does not switch the motors off (from code).
 - AI assistants: do not start launch files that arm the motors or publish to `/cmd_vel` unless the user has said the robot is ready.
 
 ## Facts
@@ -194,7 +197,7 @@ lsb_release -ds; ls /opt/ros ~ ~/rocket_ws/src ~/maps
 
 ## 6. Check ROS 2 between laptop and robot
 
-**Status: Confirmed 2026-12-29.** Text messages went both ways. Sensor data has not been tried yet.
+**Status: Confirmed 2026-12-29.** Text messages went both ways, and the laptop receives data from both laser scanners.
 
 The Jetson uses CycloneDDS. Install it on the laptop, so both use the same:
 
@@ -283,8 +286,19 @@ export ROS_DOMAIN_ID=138
 |---|---|---|
 | Make a map | Jetson | `ros2 launch articubot_one slam.launch.py` |
 | Navigate on a saved map | Jetson | `ros2 launch articubot_one nav.launch.py map:=/home/rocket/maps/MAP_NAME.yaml` |
-| Drive with a game controller | Laptop | `ros2 launch teleop_twist_joy teleop-launch.py joy_config:=xbox` |
+| Drive with the PS5 controller | Laptop | `ros2 launch teleop_twist_joy teleop-launch.py config_filepath:=$HOME/Rocket/config/ps5_controller.yaml` |
 | See the map and set goals | Laptop | `rviz2` |
+
+### PS5 controller
+
+**Status: Tested on the laptop only, by USB cable.** Bluetooth and driving the robot have not been tried. The students used an Xbox controller with `joy_config:=xbox` (from thesis).
+
+- Hold **L1** to drive. Let go to stop.
+- **Left stick**: forward, back and sideways, up to 0.1 m/s on each axis.
+- **Right stick**: turn, up to 0.3 rad/s.
+- **Cross (✕) undocks and square (□) docks, even when L1 is not held** (from code). Keep fingers away from the docking pins.
+
+Speeds and buttons are set in `config/ps5_controller.yaml`. The motor driver never allows more than 0.2 m/s on each axis.
 
 Save the map while `slam.launch.py` is still running, on the Jetson:
 
@@ -294,12 +308,50 @@ ros2 service call /slam_toolbox/save_map slam_toolbox/srv/SaveMap "{name: {data:
 
 In RViz, set the 2D Goal Pose tool's topic to `/goal_pose_raw`.
 
-First test, with the wheels off the ground:
+### Laser scanners only
+
+**Status: Confirmed 2026-12-29.** Does not start the wheel motors. On the Jetson, in one terminal each:
+
+```bash
+ros2 launch rplidar_ros rplidar_a2m12_launch_front.py
+```
+
+```bash
+ros2 launch rplidar_ros rplidar_a2m12_launch_rear.py
+```
+
+Expect about 12 messages per second on `/scan_front_raw` and `/scan_rear_raw`, with 1800 points each. Stop with Ctrl+C. The rear one took about 10 seconds to close.
+
+### Merge the two scanners
+
+**Status: Confirmed 2026-12-29.** Does not start the wheel motors. Start both scanners first. Then on the Jetson, in one terminal each:
+
+```bash
+ros2 run laser_filters scan_to_scan_filter_chain --ros-args --params-file ~/rocket_ws/src/rocket/config/laser_filter_front.yaml -r scan:=/scan_front_raw -r scan_filtered:=/scan_front
+```
+
+```bash
+ros2 run laser_filters scan_to_scan_filter_chain --ros-args --params-file ~/rocket_ws/src/rocket/config/laser_filter_rear.yaml -r scan:=/scan_rear_raw -r scan_filtered:=/scan_rear
+```
+
+```bash
+source ~/laser_merger_ws/install/setup.bash
+ros2 launch dual_laser_merger demo_laser_merger.launch.py
+```
+
+The red `rviz2` error about the display is expected over SSH. In RViz on the laptop, set Fixed Frame to `base_link` and add `/merged`. Both filters get the same node name, so rqt shows only one of them.
+
+### First motor test
+
+On 2026-12-29 all four motor controllers answered on `can0`, switched off and with no errors.
+
+With the wheels off the ground, start by testing both emergency stops while the motor program is off. Then:
 
 1. Start `slam.launch.py`. The wheels must stay still.
 2. Drive slowly with the game controller. Check each wheel's direction.
 3. Let go. The wheels must stop.
-4. Press each emergency stop. The motors must lose power.
+4. Hold L1 and drive slowly, then unplug the controller. The wheels must stop. Repeat with Bluetooth before driving wirelessly.
+5. Press each emergency stop. The motors must lose power.
 
 ## Problems we have met
 
@@ -309,6 +361,8 @@ First test, with the wheels off the ground:
 | `nmcli` opens a scrolling list | Press `q`, or add `\| cat` to the command |
 | `Secrets were required, but not provided` | The Wi-Fi password was missing or wrong. Try again. If it does not ask for a password, run `nmcli connection delete GL-AR300M-d28` first |
 | `Connection closed` at the SSH password prompt | Probably waited too long. Run `ssh` again and type the password right away |
+| Laser scanners fail with `code: 80008004`, and `journalctl -k` on the Jetson shows `cp210x ... failed set request ... status: -110` | The scanners' USB connections have stopped answering. Shut down the Jetson with `sudo shutdown now`, switch the robot off for 10 seconds and on again. Worked on 2026-12-29 |
+| Front and rear scans line up near the robot but not far away | The two scanners measure distance differently, about 12 cm at 4 m. Not fixed. The filters remove everything beyond 5 m, which limits the effect. See `docs/LOG.md`, 2026-12-29 |
 | SLAM and navigation do not run correctly on the laptop | Expected. The code has fixed `/home/rocket/...` paths. Run them on the Jetson |
 
 ## Still to find out
@@ -321,6 +375,6 @@ First test, with the wheels off the ground:
 - [x] Ubuntu version on the Jetson
 - [x] ROS 2 version on the Jetson (Humble)
 - [ ] What `gr4_ws` and `Nursing-Home-Robot` are, who owns them, and whether they need a backup
-- [ ] Which game controller is used, and its enable button
+- [x] Which game controller is used, and its enable button (PS5, L1)
 
 More background: [CLAUDE.md](../CLAUDE.md) for code layout and known traps, [LOG.md](LOG.md) for the history.

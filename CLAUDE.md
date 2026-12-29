@@ -40,6 +40,7 @@ Compiler warnings from `rplidar_ros` are normal.
 - `src/rocket/nodes/odrive_can_test.py`: the real motor driver, despite its name. Arms all four motors at launch.
 - `src/rocket/nodes/odom_publisher.py`: wheel odometry.
 - `src/rocket/config/nav2_params.yaml`: Nav2 settings.
+- `config/ps5_controller.yaml`: PS5 controller settings for driving from the laptop.
 - `src/rplidar_ros`, `src/bno055`, `src/teleop_twist_keyboard`: third-party packages. Avoid editing them.
 - `MAS500_Master_Thesis_WiktorHeimir_280526.pdf`: background, laptop only. Chapter 3 covers the software. Where it disagrees with the code, trust the code.
 
