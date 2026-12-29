@@ -15,10 +15,10 @@ ROS 2 Humble workspace for a mecanum robot that drives under a trolley, docks wi
 
 | | Laptop | Robot (Jetson Orin NX) |
 |---|---|---|
-| Workspace | `~/Rocket` | `/home/rocket/rocket_ws` (from thesis and code) |
+| Workspace | `~/Rocket` | `/home/rocket/rocket_ws` |
 | Used for | Editing, RViz, game controller | Sensors, SLAM, Nav2, motors |
 
-Both need `ROS_DOMAIN_ID=138` to see each other (from the thesis).
+Both need `ROS_DOMAIN_ID=138` to see each other. The Jetson also uses CycloneDDS (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`), so the laptop should too.
 
 ## Build
 
@@ -47,7 +47,8 @@ Compiler warnings from `rplidar_ros` are normal.
 
 - Launch files and `nav2_params.yaml` contain hardcoded `/home/rocket/...` paths, so SLAM and navigation do not run correctly on the laptop.
 - The robot uses its own `dual_laser_merger` from `~/laser_merger_ws`, which is not in this repo. The apt version's launch file plays recorded demo scans instead of using the robot's LiDARs.
-- `route_graph.geojson` is not in this repo, but `route_server` is set to load it.
+- `route_graph.geojson` is not in this repo, but `route_server` is set to load it. The file is on the robot, where `route_server` is not started.
+- The robot's code has uncommitted changes that are not in this repo. See step 7 in `docs/ROBOT_SETUP.md`.
 - RViz goals must go to `/goal_pose_raw`, not `/goal_pose`.
 - `joystick.launch.py` publishes to `/cmd_vel_joy`, which the motor driver does not read.
 - Nav2 and a game controller share `/cmd_vel` with nothing choosing between them. The controller is not an emergency stop.

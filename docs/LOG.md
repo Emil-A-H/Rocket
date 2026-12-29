@@ -13,6 +13,35 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2026-12-29: Logins received
+
+**Done**
+- Got the logins for the router, the Jetson, the students' development PC and the battery monitor app from Heimir. They are kept outside the repo.
+- Connected the laptop to the robot's Wi-Fi, and the robot's router to the home Wi-Fi.
+- Updated `docs/ROBOT_SETUP.md`.
+
+**Tested**
+- The laptop has internet through the robot's router.
+- The Jetson answers at `192.168.8.221`, and its SSH port is open.
+- Logged in to the Jetson with the password. It runs Ubuntu 22.04.5.
+- Added the laptop's SSH key to the Jetson. Login without a password works.
+- No ROS 2 programs were running on the Jetson after start-up. Only `can0` is set up automatically.
+- Backed up `rocket_ws`, `laser_merger_ws` and the maps to `~/robot_backup/2026-12-29` on the laptop. Checksums match.
+- Installed CycloneDDS on the laptop. ROS 2 text messages went both ways between laptop and robot with `ROS_DOMAIN_ID=138`. No robot programs were started.
+- Added both ROS 2 network settings to the laptop's `~/.bashrc`. A new terminal loads them.
+
+**Found**
+- The robot's code is commit `024823a` plus uncommitted changes. The differences from this repo are listed in step 7 of `docs/ROBOT_SETUP.md`.
+- The Jetson uses CycloneDDS.
+- The Jetson also has `~/gr4_ws` and `~/Nursing-Home-Robot`. They are not studied or backed up.
+
+**Not tested**
+- The battery monitor app.
+
+**Next**
+1. Decide what to do with `gr4_ws` and `Nursing-Home-Robot`.
+2. Prepare the first motor test, step 8 in `docs/ROBOT_SETUP.md`.
+
 ## 2026-12-28: Connecting to the robot
 
 **Done**

@@ -2,7 +2,7 @@
 
 How to set up a computer, connect it to the Rocket robot and use it. Written for both people and AI assistants. Update it whenever something new is confirmed.
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 Each step has a status:
 
@@ -19,16 +19,16 @@ Each step has a status:
 |---|---|
 | 1. Laptop ready | Confirmed |
 | 2. Robot's Wi-Fi visible | Confirmed |
-| 3. Laptop connected to the robot's Wi-Fi | Waiting for the password |
-| 4. Robot's router on the home Wi-Fi | Not tried |
-| 5. SSH to the Jetson | Not tried, login unknown |
-| 6. ROS 2 between laptop and robot | Not tried |
-| 7. Backup of the robot | Not tried |
+| 3. Laptop connected to the robot's Wi-Fi | Confirmed |
+| 4. Robot's router on the home Wi-Fi | Confirmed |
+| 5. SSH to the Jetson | Confirmed, with password and with SSH key |
+| 6. ROS 2 between laptop and robot | Confirmed with text messages, both ways |
+| 7. Backup of the robot | Confirmed, except `gr4_ws` and `Nursing-Home-Robot` |
 | 8. First motor test | Not tried |
 
 ## Safety first
 
-- Lift the wheels off the ground before switching the robot on. We do not know if anything starts automatically.
+- Lift the wheels off the ground before switching the robot on. On 2026-12-29 no ROS 2 programs were running after start-up. Only the CAN connection to the motor controllers (`can0`) comes up by itself.
 - The robot has two emergency stops, one on each side (from thesis). Find both, and check that they really cut power to the motors, before the first motor test.
 - `slam.launch.py` and `nav.launch.py` switch on all four motors. The robot moves as soon as something publishes to `/cmd_vel`.
 - The game controller is not an emergency stop.
@@ -39,16 +39,22 @@ Each step has a status:
 | What | Value | Status |
 |---|---|---|
 | Laptop | ASUS ZenBook, Ubuntu 22.04.5 LTS, Python 3.10.12 | Confirmed |
-| ROS 2 version | Humble, on both laptop and robot | Laptop confirmed, robot from thesis |
-| Robot computer | NVIDIA Jetson Orin NX | From thesis |
-| Robot username | Probably `rocket` (from the folder `/home/rocket`) | Unknown |
-| Robot workspace | `/home/rocket/rocket_ws` | From thesis and code |
-| Robot LiDAR merger | `~/laser_merger_ws` on the robot, not in this repo | From thesis |
+| ROS 2 version | Humble, on both laptop and robot | Confirmed |
+| Robot computer | NVIDIA Jetson Orin NX, Ubuntu 22.04.5 LTS, kernel 5.15.185-tegra | Model from thesis, versions confirmed |
+| Jetson username | `rocket` | Confirmed |
+| Students' development PC username | `rocket` | From Heimir, not tried |
+| Battery monitor (Daly BMS) | Has a phone app with its own password | From Heimir, not tried |
+| Passwords | Kept outside this repo. Ask Emil or Heimir | |
+| Robot workspace | `/home/rocket/rocket_ws` | Confirmed |
+| Robot LiDAR merger | `~/laser_merger_ws` on the robot, not in this repo | Confirmed |
+| Other workspaces on the robot | `~/gr4_ws` (cameras, ArUco, elevator, missions) and `~/Nursing-Home-Robot`. Not studied yet | Confirmed |
+| Maps on the robot | `mekagangen`, `test` and `viggo` in `/home/rocket/maps` | Confirmed |
 | Router | GL.iNet GL-AR300M16-EXT, 2.4 GHz only | Model from thesis |
 | Robot's Wi-Fi name | `GL-AR300M-d28` | Confirmed |
-| Router page | `http://192.168.8.1` (factory default) | Not tried |
-| Jetson IP address | | Unknown |
-| ROS domain | `ROS_DOMAIN_ID=138` | From thesis |
+| Router page | `http://192.168.8.1` | Confirmed |
+| Jetson IP address | `192.168.8.221`, connected to the router by cable. Shown as `rocket` under Clients | Confirmed 2026-12-29. May change |
+| ROS domain | `ROS_DOMAIN_ID=138`, set in the Jetson's `~/.bashrc` | Confirmed |
+| ROS 2 network software | The Jetson uses CycloneDDS (`rmw_cyclonedds_cpp`) with `~/cyclone_config.xml`. That file lists an old computer address, `10.245.30.48` | Confirmed |
 
 ## 1. Prepare the laptop
 
@@ -135,9 +141,9 @@ nmcli device wifi list --rescan yes | cat
 
 ## 3. Connect the laptop to the robot
 
-**Status: Waiting for the password**
+**Status: Confirmed**
 
-The password is not in the thesis or in this repo. It may be on the label under the router.
+The password is not in this repo. Ask Emil or Heimir.
 
 ```bash
 nmcli --ask device wifi connect GL-AR300M-d28
@@ -149,7 +155,7 @@ If the Wi-Fi password cannot be found, connect a network cable from the laptop t
 
 ## 4. Connect the robot's router to the home Wi-Fi
 
-**Status: Not tried**
+**Status: Confirmed.** The laptop has internet and reaches the Jetson through the robot's Wi-Fi.
 
 Goal: laptop → robot's router → home Wi-Fi → internet. The laptop stays on the robot's Wi-Fi. If it stays on the home Wi-Fi instead, the router will normally block SSH and ROS 2 traffic to the Jetson.
 
@@ -164,15 +170,23 @@ If the Jetson is not listed, connect a screen and keyboard to it and run `ip -br
 
 ## 5. Log in to the Jetson
 
-**Status: Not tried**
+**Status: Confirmed, with password and with SSH key**
 
-Replace `JETSON_IP`. The username is a guess.
+Do not run `apt upgrade` on the Jetson before the backup is done and the robot has been tested. About 1000 updates are waiting, and they could change ROS 2 or the drivers.
+
+If the address has changed, look it up under Clients in the router page.
 
 ```bash
-ssh rocket@JETSON_IP
+ssh rocket@192.168.8.221
 ```
 
-Then write down what is on the robot, and update Facts:
+Optional, on the laptop: add your SSH key, so you do not need the password each time.
+
+```bash
+ssh-copy-id rocket@192.168.8.221
+```
+
+Then log in, write down what is on the robot, and update Facts:
 
 ```bash
 lsb_release -ds; ls /opt/ros ~ ~/rocket_ws/src ~/maps
@@ -180,13 +194,26 @@ lsb_release -ds; ls /opt/ros ~ ~/rocket_ws/src ~/maps
 
 ## 6. Check ROS 2 between laptop and robot
 
-**Status: Not tried**
+**Status: Confirmed 2026-12-29.** Text messages went both ways. Sensor data has not been tried yet.
 
-Both computers must use the same domain number. Set it in every terminal, on both:
+The Jetson uses CycloneDDS. Install it on the laptop, so both use the same:
 
 ```bash
-export ROS_DOMAIN_ID=138
+sudo apt install ros-humble-rmw-cyclonedds-cpp
 ```
+
+Then add both network settings to the laptop's `~/.bashrc`. Run each line only once, then open a new terminal:
+
+```bash
+echo 'export ROS_DOMAIN_ID=138' >> ~/.bashrc
+echo 'export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp' >> ~/.bashrc
+```
+
+From then on, ROS 2 commands on the laptop can reach the robot whenever it is on the robot's Wi-Fi.
+
+The Jetson's `cyclone_config.xml` works as it is, even though it lists an old computer address.
+
+Both computers must use the same domain number, 138. The Jetson already sets it in its `~/.bashrc`.
 
 Test the connection without starting any part of the robot. On the Jetson:
 
@@ -211,18 +238,33 @@ and `ros2 topic echo /connection_test` on the laptop. Stop with Ctrl+C.
 
 ## 7. Back up the robot before changing anything
 
-**Status: Not tried**
+**Status: Confirmed 2026-12-29**
 
-Run on the laptop. These parts of the robot are not in this repo:
+The backup is on Emil's laptop in `~/robot_backup/2026-12-29`. Checksums matched the robot. It contains `rocket_ws` and `laser_merger_ws` (without build output), the maps, the route scripts, `cyclone_config.xml` and `can0-up.service`.
+
+Not backed up: `~/gr4_ws` and `~/Nursing-Home-Robot`.
+
+To make a new one, run this on the laptop with a new date:
 
 ```bash
-mkdir -p ~/robot_backup
-scp -r rocket@JETSON_IP:laser_merger_ws/src ~/robot_backup/laser_merger_src
-scp -r rocket@JETSON_IP:rocket_ws/src ~/robot_backup/rocket_ws_src
-scp -r rocket@JETSON_IP:maps ~/robot_backup/maps
+B=~/robot_backup/YYYY-MM-DD; mkdir -p $B
+rsync -a --exclude=/build --exclude=/install --exclude=/log --exclude='browse.vc.db*' rocket@192.168.8.221:rocket_ws/ $B/rocket_ws/
+rsync -a --exclude=/build --exclude=/install --exclude=/log rocket@192.168.8.221:laser_merger_ws/ $B/laser_merger_ws/
+rsync -a rocket@192.168.8.221:maps/ $B/maps/
 ```
 
-Check that `route_graph.geojson` is in the `rocket` config folder. Then compare the robot's code with this repo.
+### Robot code compared with this repo
+
+The robot is on commit `024823a` with changes that were never committed. Everything under `src/` is the same except:
+
+| File in `src/rocket` | On the robot |
+|---|---|
+| `config/nav2_params.yaml` | `inflation_radius` is 0.2 in both costmaps. This repo has 0.1 |
+| `launch/navigation_launch.py` | Does not start `route_server`. This repo does |
+| `config/route_graph.geojson` | Only on the robot |
+| `config/route_graph.qgis_original.geojson` | Only on the robot |
+| `config/nav2_params.yaml.bak` | Only on the robot (old copy) |
+| `nodes/velocity_limiter.py` | Only on the robot. No launch file uses it |
 
 ## 8. Use the robot
 
@@ -266,16 +308,19 @@ First test, with the wheels off the ground:
 | Launch files fail with `xacro` not found | Install `ros-humble-xacro` |
 | `nmcli` opens a scrolling list | Press `q`, or add `\| cat` to the command |
 | `Secrets were required, but not provided` | The Wi-Fi password was missing or wrong. Try again. If it does not ask for a password, run `nmcli connection delete GL-AR300M-d28` first |
+| `Connection closed` at the SSH password prompt | Probably waited too long. Run `ssh` again and type the password right away |
 | SLAM and navigation do not run correctly on the laptop | Expected. The code has fixed `/home/rocket/...` paths. Run them on the Jetson |
 
 ## Still to find out
 
-- [ ] Router Wi-Fi password and admin password
-- [ ] Jetson username and password
-- [ ] Jetson IP address, and whether it is connected to the router by cable
-- [ ] Whether anything starts automatically when the robot is switched on
+- [x] Router Wi-Fi password and admin password (received)
+- [x] Jetson username and password (received)
+- [x] Jetson IP address, and whether it is connected to the router by cable
+- [x] Whether anything starts automatically when the robot is switched on (only `can0`)
 - [ ] What the emergency stops cut power to
-- [ ] Ubuntu and ROS 2 version on the Jetson
+- [x] Ubuntu version on the Jetson
+- [x] ROS 2 version on the Jetson (Humble)
+- [ ] What `gr4_ws` and `Nursing-Home-Robot` are, who owns them, and whether they need a backup
 - [ ] Which game controller is used, and its enable button
 
 More background: [CLAUDE.md](../CLAUDE.md) for code layout and known traps, [LOG.md](LOG.md) for the history.
