@@ -13,6 +13,82 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2026-12-31: Merger and odometry explained, possible double speed
+
+**Done**
+- Added seven pages to the design canvas "How the Rocket robot works": two about the laser merger and five about odometry, with inverse and forward kinematics. Page 5 now points to the speed question below.
+- Expanded `src/rocket_laser_merger/README.md`. No code was changed.
+
+**Tested (calculated on the laptop)**
+- The equations in `odrive_can_test.py` and `odom_publisher.py` are exact opposites of each other with the robot's measurements.
+- The README's commands for changing a correction value while the merger runs are accepted. No scans were running during this test.
+
+**Found (from code and thesis, not measured)**
+- **The robot may drive at twice the commanded speed.** `odom_publisher.py` multiplies the motor speed by 2, because the ODrives are set to 4 pole pairs while the motor has 2. `odrive_can_test.py` has no such factor. Either the robot is twice as fast as commanded, or the odometry shows double. If the first is right, the 0.2 m/s limit is really 0.4 m/s, and the PS5 controller's 0.1 m/s is really 0.2 m/s.
+- The motor driver limits each motor on its own. Full forward speed together with full turning becomes only turning.
+- If the CAN messages stop, `odom_publisher.py` keeps using the last wheel speeds.
+- Equation 3.5 in the thesis multiplies by (lx + ly). It should divide, as the code does.
+
+**Next**
+1. Count wheel turns with the wheels in the air. See "First motor test" in `docs/ROBOT_SETUP.md`.
+2. Test the new merger on the robot.
+
+## 2026-12-30: New laser merger with distance correction
+
+**Done**
+- Added the package `src/rocket_laser_merger`. It is based on the students' merger and corrects the distances of each scanner. The original merger and the rest of the robot code are unchanged.
+- Added the word `corrected` as an option in `tools/wall_distance.py`.
+- Recorded 15 seconds of raw scans to `~/robot_backup/recordings/scans_2026-12-30_a` on the laptop.
+
+**Tested (laptop only, with that recording)**
+- With the correction off, 131 of 131 merged scans are exactly equal to the original merger's code (apt version with the robot's settings).
+- With the correction on, the errors at 4.08 m went from -8.1 to -0.6 cm (front) and from +3.7 to -1.5 cm (rear). The gap between the scanners at 4 to 5 m went from 13.8 to 1.4 cm.
+- This distance was also used to calculate the correction, so a new distance is needed as an independent check.
+
+**Not tested**
+- Building and running it on the robot, new distances, and mapping.
+
+**Found**
+- The emergency stops cut the power to the whole robot, including the Jetson (Emil). The Jetson does not start the motor program by itself afterwards.
+- The wheel covers are missing. Without them the wheels can catch the cables inside the robot, so the robot must not drive.
+
+**Next**
+1. Build the new merger in `~/rocket_merger_ws` on the robot and compare `/merged` with `/merged_corrected`.
+2. Check it at a distance that was not used before, for example 3 m.
+3. 3D print and fit the wheel covers. Then do the first motor test, step 8 in `docs/ROBOT_SETUP.md`.
+
+## 2026-12-30: Scanner distances checked with a tape measure
+
+**Done**
+- Added `tools/wall_distance.py`. It compares the raw scans with tape distances and saves them to `measurements/wall_distance.csv`. It only listens.
+- Added `tools/motor_status.py`. It shows the status of the four motor controllers once per second. It only listens.
+
+**Tested (on the robot, motors off, wall on the left side)**
+
+| Tape | Front error | Rear error |
+|---|---|---|
+| 1.21 m | -2.0 cm | -0.4 cm |
+| 2.42 m | -3.6 cm | +1.6 cm |
+| 4.08 m | -8.3 cm | +3.6 cm |
+
+- Ignore the rows from 11:12 in the CSV file. The tape distance was wrong.
+
+**Found**
+- The front scanner measures short and the rear is close to the tape. They differ by about 2 cm at 1.2 m, 5 cm at 2.4 m and 12 cm at 4.1 m, which agrees with the model from 2026-12-29.
+- The front scanner is 1.5 to 2.0% short at all three distances. The rear is within 1%.
+- Emil cleaned the scanner windows and repeated the 4.08 m measurement. The result was identical, so dirt is not the cause.
+- The tape itself may be 1 to 2 cm off.
+
+**Not tested**
+- Distances beyond 4.1 m, and any correction.
+
+**Decisions**
+- Do not change TF. Wait with a distance correction until the current robot code has been tested.
+
+**Next**
+1. After the first map, decide whether to correct the front scanner's distances.
+2. See the entry above.
+
 ## 2026-12-29: Laser merging and distance offset
 
 **Tested (on the robot, motors off)**

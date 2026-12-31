@@ -2,7 +2,7 @@
 
 How to set up a computer, connect it to the Rocket robot and use it. Written for both people and AI assistants. Update it whenever something new is confirmed.
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 Each step has a status:
 
@@ -30,10 +30,11 @@ Each step has a status:
 ## Safety first
 
 - Lift the wheels off the ground before switching the robot on. On 2026-12-29 no ROS 2 programs were running after start-up. Only the CAN connection to the motor controllers (`can0`) comes up by itself.
-- The robot has two emergency stops, one on each side (from thesis). Find both, and check that they really cut power to the motors, before the first motor test.
+- **Do not drive the robot until the wheel covers are fitted.** Without them the wheels can catch the cables inside the robot (2026-12-30).
+- The robot has two emergency stops, one on each side. They cut the power to the whole robot, including the Jetson (from Emil). Use `sudo shutdown now` for a normal shutdown, because a sudden power cut can damage files.
 - `slam.launch.py` and `nav.launch.py` switch on all four motors. The robot moves as soon as something publishes to `/cmd_vel`.
 - The game controller is not an emergency stop.
-- The motor program switches a motor back on by itself about 2 seconds after it was switched off, if the motor controller reports no error (from code). So after an emergency stop, stop the motor program **before** releasing the button.
+- The motor program switches a motor back on by itself about 2 seconds after it was switched off, if the motor controller reports no error (from code).
 - Stopping the motor program sets the speed to 0 but does not switch the motors off (from code).
 - AI assistants: do not start launch files that arm the motors or publish to `/cmd_vel` unless the user has said the robot is ready.
 
@@ -298,7 +299,7 @@ export ROS_DOMAIN_ID=138
 - **Right stick**: turn, up to 0.3 rad/s.
 - **Cross (✕) undocks and square (□) docks, even when L1 is not held** (from code). Keep fingers away from the docking pins.
 
-Speeds and buttons are set in `config/ps5_controller.yaml`. The motor driver never allows more than 0.2 m/s on each axis.
+Speeds and buttons are set in `config/ps5_controller.yaml`. The motor driver never allows a command over 0.2 m/s on each axis. **The real speeds may be twice as high.** See "First motor test".
 
 Save the map while `slam.launch.py` is still running, on the Jetson:
 
@@ -341,17 +342,40 @@ ros2 launch dual_laser_merger demo_laser_merger.launch.py
 
 The red `rviz2` error about the display is expected over SSH. In RViz on the laptop, set Fixed Frame to `base_link` and add `/merged`. Both filters get the same node name, so rqt shows only one of them.
 
+### Merger with distance correction
+
+**Status: Tested on the laptop with recorded scans. Not tried on the robot.** Our own version is `src/rocket_laser_merger`. It publishes `/merged_corrected` and can run next to the original. See its README. To put it on the robot, run this on the laptop:
+
+```bash
+ssh rocket@192.168.8.221 mkdir -p rocket_merger_ws/src
+scp -r ~/Rocket/src/rocket_laser_merger rocket@192.168.8.221:rocket_merger_ws/src/
+```
+
+Then on the Jetson:
+
+```bash
+cd ~/rocket_merger_ws && colcon build --symlink-install
+source ~/rocket_merger_ws/install/setup.bash
+ros2 launch rocket_laser_merger merger.launch.py
+```
+
 ### First motor test
 
 On 2026-12-29 all four motor controllers answered on `can0`, switched off and with no errors.
 
-With the wheels off the ground, start by testing both emergency stops while the motor program is off. Then:
+With the wheels off the ground, check that all four motor controllers answer and are off. This only listens:
+
+```bash
+ssh rocket@192.168.8.221 python3 -u - < ~/Rocket/tools/motor_status.py
+```
+
+Then:
 
 1. Start `slam.launch.py`. The wheels must stay still.
 2. Drive slowly with the game controller. Check each wheel's direction.
-3. Let go. The wheels must stop.
-4. Hold L1 and drive slowly, then unplug the controller. The wheels must stop. Repeat with Bluetooth before driving wirelessly.
-5. Press each emergency stop. The motors must lose power.
+3. Check the speed. Put tape on one wheel, hold the left stick fully forward (0.1 m/s) and count the turns for 20 seconds. About 5 turns: the command is correct and the odometry shows double. About 10 turns: the robot drives at twice the commanded speed. Do not drive on the floor until this is known.
+4. Let go. The wheels must stop.
+5. Hold L1 and drive slowly, then unplug the controller. The wheels must stop. Repeat with Bluetooth before driving wirelessly.
 
 ## Problems we have met
 
@@ -362,7 +386,7 @@ With the wheels off the ground, start by testing both emergency stops while the 
 | `Secrets were required, but not provided` | The Wi-Fi password was missing or wrong. Try again. If it does not ask for a password, run `nmcli connection delete GL-AR300M-d28` first |
 | `Connection closed` at the SSH password prompt | Probably waited too long. Run `ssh` again and type the password right away |
 | Laser scanners fail with `code: 80008004`, and `journalctl -k` on the Jetson shows `cp210x ... failed set request ... status: -110` | The scanners' USB connections have stopped answering. Shut down the Jetson with `sudo shutdown now`, switch the robot off for 10 seconds and on again. Worked on 2026-12-29 |
-| Front and rear scans line up near the robot but not far away | The two scanners measure distance differently, about 12 cm at 4 m. Not fixed. The filters remove everything beyond 5 m, which limits the effect. See `docs/LOG.md`, 2026-12-29 |
+| Front and rear scans line up near the robot but not far away | The two scanners measure distance differently, 5 cm at 2.4 m and 12 cm at 4.1 m. The front one measures about 2% short. `src/rocket_laser_merger` corrects it. Check with `tools/wall_distance.py`. The filters remove everything beyond 5 m, which limits the effect. See `docs/LOG.md`, 2026-12-29 |
 | SLAM and navigation do not run correctly on the laptop | Expected. The code has fixed `/home/rocket/...` paths. Run them on the Jetson |
 
 ## Still to find out
@@ -371,9 +395,10 @@ With the wheels off the ground, start by testing both emergency stops while the 
 - [x] Jetson username and password (received)
 - [x] Jetson IP address, and whether it is connected to the router by cable
 - [x] Whether anything starts automatically when the robot is switched on (only `can0`)
-- [ ] What the emergency stops cut power to
+- [x] What the emergency stops cut power to (the whole robot)
 - [x] Ubuntu version on the Jetson
 - [x] ROS 2 version on the Jetson (Humble)
+- [ ] Whether the robot drives at twice the commanded speed (step 3 in "First motor test")
 - [ ] What `gr4_ws` and `Nursing-Home-Robot` are, who owns them, and whether they need a backup
 - [x] Which game controller is used, and its enable button (PS5, L1)
 

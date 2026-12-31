@@ -7,7 +7,7 @@ ROS 2 Humble workspace for a mecanum robot that drives under a trolley, docks wi
 - Read the newest entries in `docs/LOG.md` before starting work.
 - `docs/ROBOT_SETUP.md` is the protocol for setting up a computer, connecting to the robot and using it. When a step is tried or a fact is found, update its text and status there. Never write passwords in the repo.
 - After each piece of work, add an entry to `docs/LOG.md`, newest first. Say what was tested and what was not.
-- Do not change robot code (anything under `src/`) until the current version has been tested on the robot. Remove this rule when that is done.
+- Do not change robot code (anything under `src/`) until the current version has been tested on the robot. `src/rocket_laser_merger` is an exception, because it is new. Remove this rule when that is done.
 - Never publish to `/cmd_vel` or start a launch file that arms the motors unless the user has said the robot is ready.
 - Do not commit the thesis PDF. It is over GitHub's 100 MiB limit and is in `.gitignore`.
 
@@ -35,17 +35,22 @@ Compiler warnings from `rplidar_ros` are normal.
 ## Where things are
 
 - `src/rocket`: our package. Its ROS name is `articubot_one`, not `rocket`.
+- `src/rocket_laser_merger`: our merger with distance correction. Publishes `/merged_corrected`. The students' version stays unchanged on the robot.
 - `src/rocket/launch/slam.launch.py`: make a map. Also starts Nav2.
 - `src/rocket/launch/nav.launch.py`: navigate on a saved map (`map:=...yaml`).
 - `src/rocket/nodes/odrive_can_test.py`: the real motor driver, despite its name. Arms all four motors at launch.
 - `src/rocket/nodes/odom_publisher.py`: wheel odometry.
 - `src/rocket/config/nav2_params.yaml`: Nav2 settings.
 - `config/ps5_controller.yaml`: PS5 controller settings for driving from the laptop.
+- `tools/wall_distance.py`: compares the laser scanners with a tape measure. Only listens.
+- `tools/motor_status.py`: shows if the motor controllers answer and are switched on. Only listens.
 - `src/rplidar_ros`, `src/bno055`, `src/teleop_twist_keyboard`: third-party packages. Avoid editing them.
 - `MAS500_Master_Thesis_WiktorHeimir_280526.pdf`: background, laptop only. Chapter 3 covers the software. Where it disagrees with the code, trust the code.
 
 ## Known traps
 
+- The wheel covers are missing, so the robot must not drive until they are fitted (2026-12-30).
+- The real speed may be twice the `/cmd_vel` speed: `odom_publisher.py` doubles the motor speed, but `odrive_can_test.py` does not halve it. Not measured yet (2026-12-31).
 - Launch files and `nav2_params.yaml` contain hardcoded `/home/rocket/...` paths, so SLAM and navigation do not run correctly on the laptop.
 - The robot uses its own `dual_laser_merger` from `~/laser_merger_ws`, which is not in this repo. The apt version's launch file plays recorded demo scans instead of using the robot's LiDARs.
 - `route_graph.geojson` is not in this repo, but `route_server` is set to load it. The file is on the robot, where `route_server` is not started.
