@@ -13,6 +13,18 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2027-01-01: Laser scanner power looked up
+
+**Found**
+- Thesis page 78: when the scanners start to spin, they can overload the USB hub and make the voltage dip. This restarted the router. The students suggest a power board with 24 V, 12 V and 5 V. They do not say how the router is powered now, and the parts list has only a 24 V and a 12 V converter.
+- RPLidar A2M12 datasheet, per scanner: 4.9 to 5.2 V, ripple at most 50 mV, 450 to 600 mA running, up to 1500 mA starting, short peak of 2500 mA.
+
+**Idea from Emil, not decided:** power both scanners from their own 5 V converter instead of the Jetson.
+
+**Not checked:** the rating of the router's converter, because its label is covered (Emil), and whether the scanners' adapter boards keep the two 5 V inputs apart.
+
+**Next:** Emil discusses the power supply with Heimir. Until then, secure the scanner cables.
+
 ## 2027-01-01: Robot drives on the floor, scanner fault fixed, first map
 
 **Done**

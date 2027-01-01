@@ -41,8 +41,10 @@ Compiler warnings from `rplidar_ros` are normal.
 - `src/rocket/nodes/odrive_can_test.py`: the real motor driver, despite its name. Arms all four motors at launch.
 - `src/rocket/nodes/odom_publisher.py`: wheel odometry.
 - `src/rocket/config/nav2_params.yaml`: Nav2 settings.
+- `config/mapping.rviz`: RViz layout for making a map. Has no goal tool on purpose.
 - `config/ps5_controller.yaml`: PS5 controller settings for driving from the laptop.
 - `tools/wall_distance.py`: compares the laser scanners with a tape measure. Only listens.
+- `tools/wheel_speeds.py`: shows the wheel speeds the motor program calculates from `/cmd_vel`. Runs on the laptop, not connected to the motors.
 - `tools/motor_status.py`: shows if the motor controllers answer and are switched on. Only listens.
 - `src/rplidar_ros`, `src/bno055`, `src/teleop_twist_keyboard`: third-party packages. Avoid editing them.
 - `MAS500_Master_Thesis_WiktorHeimir_280526.pdf`: background, laptop only. Chapter 3 covers the software. Where it disagrees with the code, trust the code.
@@ -50,7 +52,7 @@ Compiler warnings from `rplidar_ros` are normal.
 ## Known traps
 
 - The wheel covers are missing, so the robot must not drive until they are fitted (2026-12-30).
-- The real speed may be twice the `/cmd_vel` speed: `odom_publisher.py` doubles the motor speed, but `odrive_can_test.py` does not halve it. Not measured yet (2026-12-31).
+- The real speed is probably twice the `/cmd_vel` speed: `odom_publisher.py` doubles the motor speed, but `odrive_can_test.py` does not halve it. The odometry distance was measured and is right (2027-01-01), so the motor program is the one to fix. The speed itself is not measured yet.
 - Launch files and `nav2_params.yaml` contain hardcoded `/home/rocket/...` paths, so SLAM and navigation do not run correctly on the laptop.
 - The robot uses its own `dual_laser_merger` from `~/laser_merger_ws`, which is not in this repo. The apt version's launch file plays recorded demo scans instead of using the robot's LiDARs.
 - `route_graph.geojson` is not in this repo, but `route_server` is set to load it. The file is on the robot, where `route_server` is not started.
