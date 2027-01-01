@@ -13,6 +13,15 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2027-01-01: PS5 controller checked on the laptop
+
+**Tested (by Emil, USB cable, `ROS_DOMAIN_ID=77` so the robot could not receive anything)**
+- Buttons and sticks on `/joy` match `config/ps5_controller.yaml`.
+- `/cmd_vel` gives 0.1 m/s forward and to the left, and 0.3 rad/s when turning left. Without L1, nothing is sent. Letting go of L1 sends 0.
+
+**Not tested**
+- Bluetooth, unplugging the controller while driving, and driving the robot.
+
 ## 2026-12-31: Merger and odometry explained, possible double speed
 
 **Done**

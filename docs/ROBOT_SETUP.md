@@ -292,7 +292,7 @@ export ROS_DOMAIN_ID=138
 
 ### PS5 controller
 
-**Status: Tested on the laptop only, by USB cable.** Bluetooth and driving the robot have not been tried. The students used an Xbox controller with `joy_config:=xbox` (from thesis).
+**Status: Confirmed on the laptop 2027-01-01, by USB cable.** To test without the robot, run `export ROS_DOMAIN_ID=77` in each terminal first, then look at `/joy` and `/cmd_vel`. Bluetooth and driving the robot have not been tried. The students used an Xbox controller with `joy_config:=xbox` (from thesis).
 
 - Hold **L1** to drive. Let go to stop.
 - **Left stick**: forward, back and sideways, up to 0.1 m/s on each axis.
