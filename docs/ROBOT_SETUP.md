@@ -25,7 +25,8 @@ Each step has a status:
 | 6. ROS 2 between laptop and robot | Confirmed with text messages, both ways |
 | 7. Backup of the robot | Confirmed, except `gr4_ws` and `Nursing-Home-Robot` |
 | 8a. Laser scanners and merging | Confirmed. The scanners disagree on far distances |
-| 8b. First motor test | Not tried |
+| 8b. First motor test | Drives on the floor with the PS5 controller (Emil, 2027-01-01). Real speed and unplugging the controller not reported |
+| 8c. Make a map | Done by hand-driving (Emil, 2027-01-01). Map quality not checked yet |
 
 ## Safety first
 
@@ -309,6 +310,17 @@ ros2 service call /slam_toolbox/save_map slam_toolbox/srv/SaveMap "{name: {data:
 
 In RViz, set the 2D Goal Pose tool's topic to `/goal_pose_raw`.
 
+### Make a map by driving
+
+**Status: Done by Emil 2027-01-01.** `slam.launch.py` starts its own motor program, so stop `odrive_can_test.py` first. Two at once would both control the motors. It also starts Nav2, which only drives if it gets a goal.
+
+1. Jetson: `ros2 launch articubot_one slam.launch.py`. A normal new terminal finds all packages.
+2. Laptop: run `ros2 topic hz /merged`. Do not drive if no data comes. Then start the PS5 controller program.
+3. Laptop: `rviz2 -d ~/Rocket/config/mapping.rviz`. This layout has no goal tool, so a click cannot make the robot drive.
+4. Check the odometry before mapping. Run `ros2 topic echo --once /odom --field pose.pose.position`, drive exactly 1 m straight forward by tape measure at full stick, time it, and run it again. `x` must grow by about 1.0. If it grows by about 2.0, the odometry shows double: do not map. The drive should take about 10 seconds. About 5 means the robot drives at twice the command.
+5. Drive slowly along the walls and finish where you started. The scans only reach 5 m.
+6. Save with the command above before stopping the launch file. Use a new name, because an old map with the same name may be overwritten.
+
 ### Laser scanners only
 
 **Status: Confirmed 2026-12-29.** Does not start the wheel motors. On the Jetson, in one terminal each:
@@ -369,9 +381,17 @@ With the wheels off the ground, check that all four motor controllers answer and
 ssh rocket@192.168.8.221 python3 -u - < ~/Rocket/tools/motor_status.py
 ```
 
-Then:
+Test the controller connection before switching on the motors. Start the controller program on the laptop, run `ros2 topic echo /cmd_vel` on the Jetson, and hold L1 while moving a stick.
 
-1. Start `slam.launch.py`. The wheels must stay still.
+To see the wheel speeds the motor program calculates from the controller, run this on the laptop while the controller program runs. It uses the real calculation but is not connected to the motors:
+
+```bash
+python3 ~/Rocket/tools/wheel_speeds.py
+```
+
+Then, with the wheel covers fitted and the wheels off the ground:
+
+1. On the Jetson, start only the motor program: `python3 ~/rocket_ws/src/rocket/nodes/odrive_can_test.py`. This switches on all four motors, but starts no navigation that could also drive. The wheels must stay still.
 2. Drive slowly with the game controller. Check each wheel's direction.
 3. Check the speed. Put tape on one wheel, hold the left stick fully forward (0.1 m/s) and count the turns for 20 seconds. About 5 turns: the command is correct and the odometry shows double. About 10 turns: the robot drives at twice the commanded speed. Do not drive on the floor until this is known.
 4. Let go. The wheels must stop.
@@ -386,6 +406,8 @@ Then:
 | `Secrets were required, but not provided` | The Wi-Fi password was missing or wrong. Try again. If it does not ask for a password, run `nmcli connection delete GL-AR300M-d28` first |
 | `Connection closed` at the SSH password prompt | Probably waited too long. Run `ssh` again and type the password right away |
 | Laser scanners fail with `code: 80008004`, and `journalctl -k` on the Jetson shows `cp210x ... failed set request ... status: -110` | The scanners' USB connections have stopped answering. Shut down the Jetson with `sudo shutdown now`, switch the robot off for 10 seconds and on again. Worked on 2026-12-29 |
+| RViz says `Frame [map] does not exist` while mapping | No laser data reaches `slam_toolbox`. Run `ros2 topic hz /merged`. If nothing comes, look for `rplidar_node` errors (`SL_RESULT_OPERATION_TIMEOUT`, `process has died`) where `slam.launch.py` runs. On 2027-01-01 the front scanner did not start. See the next row |
+| A scanner fails with `SL_RESULT_OPERATION_TIMEOUT` and does not spin | Switch the power off. Check the scanner's adapter board: the cable to the USB hub, the cable directly to the Jetson (probably power) and the cable to the scanner. Swapping the two Jetson cables fixed it on 2027-01-01. The adapters are found by ID, so their USB ports do not matter |
 | Front and rear scans line up near the robot but not far away | The two scanners measure distance differently, 5 cm at 2.4 m and 12 cm at 4.1 m. The front one measures about 2% short. `src/rocket_laser_merger` corrects it. Check with `tools/wall_distance.py`. The filters remove everything beyond 5 m, which limits the effect. See `docs/LOG.md`, 2026-12-29 |
 | SLAM and navigation do not run correctly on the laptop | Expected. The code has fixed `/home/rocket/...` paths. Run them on the Jetson |
 
@@ -398,7 +420,7 @@ Then:
 - [x] What the emergency stops cut power to (the whole robot)
 - [x] Ubuntu version on the Jetson
 - [x] ROS 2 version on the Jetson (Humble)
-- [ ] Whether the robot drives at twice the commanded speed (step 3 in "First motor test")
+- [ ] Whether the robot drives at twice the commanded speed. Likely, because the odometry distance is right (0.8604 m shown, 0.865 m measured). Confirm with `ros2 topic echo /odom --field twist.twist.linear.x` at full stick: about 0.2 means double
 - [ ] What `gr4_ws` and `Nursing-Home-Robot` are, who owns them, and whether they need a backup
 - [x] Which game controller is used, and its enable button (PS5, L1)
 

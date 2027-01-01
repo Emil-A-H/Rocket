@@ -13,6 +13,50 @@ Newest entry first. Copy this template for each new entry:
 
 ---
 
+## 2027-01-01: Robot drives on the floor, scanner fault fixed, first map
+
+**Done**
+- Added `config/mapping.rviz` and the section "Make a map by driving" in `docs/ROBOT_SETUP.md`.
+
+**Tested**
+- The robot drives on the floor with the PS5 controller (reported by Emil).
+- The RViz layout loads on the laptop and listens to `/map` and `/merged`. A normal terminal on the Jetson finds all the packages for mapping.
+
+**Not tested**
+- The real speed and unplugging the controller while driving have not been reported.
+
+**Problem**
+- First mapping try at 20:19 gave no map. The front scanner program stopped with `SL_RESULT_OPERATION_TIMEOUT` and the rear one sent nothing. The kernel log shows `cp210x ttyUSB0 ... status: -110`, as on 2026-12-29. `/odom` came at 50 Hz. The scanners had not been started earlier since the robot was switched on at 18:34.
+- Restarting the robot did not fix it. At 20:33 the front scanner did not answer within 2.5 seconds, before any USB error in the kernel log. The rear one started normally, but its USB chip (`ttyUSB1`, status -110) stopped answering when the launch file was stopped at 20:34. `/merged` needs both scanners.
+- New compared with 2026-12-30, when both worked: `slam.launch.py` starts both scanners and the motors at the same moment.
+- The front scanner also fails alone with the motors off (20:43) and with the rear one running (20:58): `SL_RESULT_OPERATION_TIMEOUT`, although its USB adapter answers. Emil found no cable damage. The rear one starts every time, but its adapter often stops answering when the program is stopped. Once an adapter is stuck, the error is `80008004` until the robot is switched off and on.
+- Serial numbers: front `A288FA89...`, rear `7BFFFA89...`.
+- Emil swapped the USB ports of the two scanner adapters. The front scanner still failed, so the port was not the cause.
+- Each adapter board also has a cable directly to the Jetson, probably extra power (not confirmed). After Emil swapped these two cables, both scanners worked at 21:19: front 11.7 and rear 12.7 scans per second, no USB errors since start-up. Most likely a bad contact in the front power cable or its plug. Not proven, because both cables work after the swap.
+
+**Not tested after the fix**
+- Whether the USB adapters still get stuck when the scanners are stopped.
+
+**Odometry check (by Emil, driving forward on the floor)**
+- `/merged` has data with `slam.launch.py` running. Measured 0.865 m, `/odom` showed 0.8604 m, about 0.5% less. The doubling in `odom_publisher.py` is therefore correct.
+- Since `odrive_can_test.py` does not halve the speed it sends, the robot should drive at about twice the `/cmd_vel` speed. This follows from the code. The speed itself was not measured. Turning and sideways distance were not checked.
+
+**First map**
+- Emil drove the robot by hand with `slam.launch.py` and saved a map on the robot. The map's quality has not been looked at, and it has not been copied from the robot.
+
+**Next:** Look at the map and copy it to the laptop. Read the speed in `/odom` at full stick to confirm the double speed. Fix the motor program before using automatic navigation.
+
+## 2027-01-01: Tool to show the calculated wheel speeds
+
+**Done**
+- Added `tools/wheel_speeds.py`. It runs the calculation from `odrive_can_test.py` on the laptop with the motor connection replaced, and shows the speed of each wheel. No robot code was changed.
+
+**Tested (on the laptop, separate ROS domain, with made-up `/cmd_vel` messages)**
+- 0.1 m/s forward gives 0.25 wheel turns per second on all wheels. Left and turning left give the expected directions. When the messages stop, all wheels go to 0.
+
+**Not tested**
+- With the PS5 controller, and against the real wheels.
+
 ## 2027-01-01: PS5 controller checked on the laptop
 
 **Tested (by Emil, USB cable, `ROS_DOMAIN_ID=77` so the robot could not receive anything)**
